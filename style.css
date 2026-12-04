@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--accent:#ff9c46;--line:#ffffff32;--mono:'Courier New',monospace;--pad:5.3vw}
 html{scrollbar-width:none}::-webkit-scrollbar{display:none}
-body{margin:0;height:780vh;height:780svh;color:#fff8ed;background:#030508;font:16px Arial,Helvetica,sans-serif;overscroll-behavior:none}
+body{margin:0;height:420vh;height:420svh;color:#fff8ed;background:#030508;font:16px Arial,Helvetica,sans-serif;overscroll-behavior:none}
 body:has(dialog[open]){overflow:hidden}
 button,a{font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:10px;justify-content:center;padding:0;text-decoration:none;min-height:44px;transition:background .2s,color .2s,border-color .2s;touch-action:manipulation}
 button{background:none;border:0}
@@ -66,7 +66,7 @@ header{top:1.55svh;font-size:.88rem}.tools{gap:4vw}.location{display:none}#home{
 .heading{top:65.5%}
 h1{font-size:min(12.6vw,6.8svh);margin:.25em 0 .3em}
 .kicker,.eyebrow{font-size:.75rem;gap:10px}
-.heading .kicker:after{content:' / Cambridge, UK';color:#a3afc5;text-transform:none;letter-spacing:0;font-weight:400}
+
 .kicker:before,.eyebrow:before{width:22px}
 .intro,.detail p{font-size:1rem;line-height:1.42;max-width:42ch}
 .links{margin-top:2.5svh;gap:10px}.links a{padding:0 18px;min-height:45px;font-size:.93rem}
@@ -158,3 +158,11 @@ dialog[data-entry="4"]{padding-top:0}
 dialog[data-entry="4"] #close{position:sticky;float:right;top:10px;margin-right:-10px;background:#1a110b}
 dialog[data-entry="4"] article{padding-top:26px}
 @media(max-width:600px){header .tools{gap:clamp(9px,3.3vw,18px)}header .tools button{font-size:.83rem}#home svg{max-width:15vw}.projects small{font-size:.76rem}#work .projects button{min-height:44px}#cv .email{font-size:min(4.2vw,.95rem)}}
+
+@media(max-width:759px) and (orientation:portrait){
+ header .tools{gap:clamp(14px,5vw,26px)}
+ .heading{top:64%}
+ #connect{top:66%}
+ #about,#work{top:61%;max-height:69dvh}
+}
+@media(max-width:340px){header .tools{gap:12px}}

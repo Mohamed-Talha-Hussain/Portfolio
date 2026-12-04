@@ -1,30 +1,20 @@
 'use strict';
 const $=s=>document.querySelector(s), menu=$('dialog'), stage=$('main');
-const panels=[...document.querySelectorAll('.panel')],stops=[0,.17,.272,.477,.635,.812,1];
+const panels=[...document.querySelectorAll('.panel')],stops=[0,.42,.72,1];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),touch=matchMedia('(pointer:coarse)');
 const clamp=n=>Math.min(1,Math.max(0,n));
 function smooth(a,b,p){const n=clamp((p-a)/(b-a));return n*n*(3-2*n)}
 const distance=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
 let progress=clamp(scrollY/distance()),raf=0,flight=null,last=0,x=0,y=0,tx=0,ty=0;
 function wake(){if(!raf)raf=requestAnimationFrame(update)}
-function pause(){
-  flight=null;
-  $('#play').setAttribute('aria-label','Play journey');
-  $('#play path').setAttribute('d','M6 4L20 12 6 20Z');
-}
-function travel(to,automatic=false){
-  pause();
-  if(reduced.matches&&!automatic){scrollTo(0,to*distance());wake();return}
-  if(automatic&&progress>.998){progress=0;scrollTo(0,0)}
-  flight={start:progress,to,time:0,duration:automatic?45000*(1-progress):360+Math.abs(progress-to)*600,automatic};
-  $('#play').setAttribute('aria-label','Pause journey');
-  $('#play path').setAttribute('d','M5 4H10V20H5ZM14 4H19V20H14Z');wake();
+function pause(){flight=null}
+function travel(to){
+ pause();
+ if(reduced.matches){scrollTo(0,to*distance());wake();return}
+ flight={start:progress,to,time:0,duration:360+Math.abs(progress-to)*600};wake();
 }
 const next=()=>travel(stops[chapter+1]??0);
 const previous=()=>travel(stops[Math.max(0,chapter-1)]);
-$('#next').onclick=next;$('#prev').onclick=previous;
-$('#advance').onclick=()=>chapter===6?travel(0):next();
-$('#play').onclick=()=>flight?pause():travel(1,true);
 $('#home').onclick=()=>travel(0);
 document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>travel(stops[b.dataset.jump]));
 const entries=[
@@ -40,17 +30,10 @@ const entries=[
  ['Split Expenses','Python · Kivy · Google Sheets · Apps Script',
  'I built an Android app for groups sharing expenses. Each group has its own participants and payments. The app calculates who owes whom after a trip or event.',
  'I added local storage, optional cross-device synchronisation and separate group access codes, then packaged it as an Android APK.'],
- ['Mohamed Talha Hussain','AI Engineer · Cambridge, UK'],
- ['Let’s connect','Cambridge, UK',
- 'I’m interested in AI, data and software engineering roles in the UK. Message me on LinkedIn or explore my work on GitHub.']
+ ['Mohamed Talha Hussain','AI Engineer']
 ];
-entries.push(
- ['The deadline changed','Illustrative inbox','Original message • Tuesday, 09:10 — “Please send the report by Friday at 5 pm.”','Reply • Wednesday, 14:20 — “We’ve moved the deadline to Monday at noon. Please use the new date.”'],
- ['Finding relevant messages','Semantic search','Text embeddings represent the meaning of questions and messages with numbers. Searching for nearby embeddings helps retrieve emails about similar topics.','Both emails mention the same deadline. Meaning alone cannot tell us which date is current. The assistant also needs the order of the messages and the wording of the update.'],
- ['Which answer holds up?','Illustrative comparison','Incomplete answer — “Friday at 5 pm.” This repeats the original request and misses the newer message.','Supported answer — “Monday at noon.” The later reply explicitly changes the deadline.','This example illustrates the review process. It is separate from the ten-email timing test.']
-);
 const flows=[
- ['Email thread|Select the emails to review. The example in the tour uses fictional messages.','Semantic retrieval|Retrieve the messages closest in meaning to the question.','Local language model|Route the task to a local model for summarisation or reply drafting.','Human review|Check the suggested answer against the original messages.'],
+ ['Email thread|Select the messages to summarise or search.','Semantic retrieval|Retrieve the messages closest in meaning to the question.','Local language model|Route the task to a local model for summarisation or reply drafting.','Human review|Check the suggested answer against the original messages.'],
  ['Topic|FastAPI passes the learner’s topic to the LangGraph workflow.','Parallel search|Search branches gather material from multiple sources at the same time.','Evidence check|Compare claims across sources before combining findings into a lesson.','Lesson and quiz|Turn the synthesis into structured explanations, exercises and quiz questions.'],
  ['Structured inputs|Use structured patient data for an educational prediction task.','Data preparation|Prepare the features used by the model.','Saved model|Load the exported scikit-learn model for inference.','Streamlit result|Show the prediction in a Streamlit interface.'],
  ['Group expenses|Add participants and record who paid for each expense.','Individual shares|Allocate each cost to the people sharing it.','Net balances|Compare what each participant paid with their share.','Settlement plan|Show who owes whom and how much.']
@@ -72,14 +55,13 @@ function openDetail(n){
  $('#body').replaceChildren(...body.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
  menu.dataset.entry=n;
  $('#cv').hidden=n!==4;
- $('#profiles').hidden=n!==5&&n!==4;diagram(n);menu.showModal();menu.scrollTop=0;
+ $('#profiles').hidden=n!==4;diagram(n);menu.showModal();menu.scrollTop=0;
 }
 document.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.project));
 $('#experience').onclick=()=>openDetail(4);
 $('#contact').onclick=()=>travel(1);
 $('#close').onclick=()=>menu.close();
 menu.onclick=e=>{if(e.target===menu)menu.close()};
-$('input').oninput=e=>{pause();scrollTo(0,e.target.value/1000*distance());wake()};
 addEventListener('scroll',wake,{passive:true});
 addEventListener('wheel',pause,{passive:true});
 addEventListener('touchstart',e=>{if(!e.target.closest('button'))pause()},{passive:true});
@@ -105,32 +87,10 @@ stage.onpointermove=e=>{
 stage.onpointerup=stage.onpointercancel=stage.onpointerleave=()=>{drag=null;tx=ty=0;wake()};
 document.onvisibilitychange=()=>{last=0;if(!document.hidden)wake()};
 reduced.onchange=()=>{pause();tx=ty=0;wake()};
-// The wind and sustained tones are synthesised locally only after a tap.
-let audio,volume,playing=false;
-$('#sound').onclick=async()=>{
-  if(!audio){
-    audio=new AudioContext();volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination);
-    const noise=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate);
-    const samples=noise.getChannelData(0);
-    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
-    const wind=audio.createBufferSource(),filter=audio.createBiquadFilter();
-    wind.buffer=noise;wind.loop=true;filter.frequency.value=460;wind.connect(filter).connect(volume);wind.start();
-    for(const hz of [110,164.81,220.25,277.18]){
-      const tone=audio.createOscillator(),level=audio.createGain();
-      tone.frequency.value=hz;level.gain.value=.045;tone.connect(level).connect(volume);tone.start();
-    }
-  }
-  await audio.resume();playing=!playing;
-  volume.gain.setTargetAtTime(playing?.16:0,audio.currentTime,.18);
-  $('#sound').setAttribute('aria-pressed',playing);
-  $('#audioLabel').textContent=playing?'Sound on':'Sound off';
-};
-
-// A single reversible timeline controls the camera, geometry, audio and HTML.
-const canvas=$('#world'),ctx=canvas.getContext('2d',{alpha:false}),slider=$('input'),symbols=$('#symbols');
-let W,H,S,X,Y,small,quality=1.55,frames=0,slow=0,chapter=-1,chip=-1,scrollMax=1;
+const canvas=$('#world'),ctx=canvas.getContext('2d',{alpha:false}),symbols=$('#symbols');
+let W,H,S,X,Y,small,quality=1.55,frames=0,slow=0,chapter=-1,scrollMax=1;
 const art={};
-for(const key of ['signal','board','silicon','projects','path','mark']){
+for(const key of ['mark','signal','board','silicon','projects','path']){
  const img=art[key]=new Image();img.onload=wake;img.src=key+'.webp';
 }
 function resize(){
@@ -223,12 +183,8 @@ function paint(p){
  ctx.fillStyle='#080706';ctx.fillRect(0,0,W,H);
  const dx=x*9,dy=y*7;
  if(p<.124){
-  const f=smooth(.025,.125,p),w=S*(1.8+f*1.25),cx=X-.22*w+dx,cy=Y+.07*w+dy;
-  photo('signal',cx,cy,w,1-smooth(.079,.124,p));
-  const u=cx-w*.012,v=cy+w*.132;
-  ctx.save();ctx.globalAlpha=1-smooth(.06,.115,p);
-  const start=small?0:W*.405;
-  wire([[start,v],[u,v]],.65);light(mix(start,u,clamp(.8+p*3)),v,11);ctx.restore();
+  const f=smooth(.012,.124,p);
+  photo('mark',X+dx,Y+dy,S*((small?1.72:1.57)+f*.85),1-smooth(.064,.124,p));
  }
  if(p>.17&&p<.405){
   const a=smooth(.19,.313,p),b=smooth(.278,.389,p);
@@ -246,38 +202,25 @@ function paint(p){
   symbols.style.width=w*.952+'px';symbols.style.height=w*.25+'px';
  }
  if(p>.684)photo('path',X+dx,Y+dy-(small?.048*H:0),S*(1.18+.28*(p-.81)),fade(p,.69,.765,.846,.928));
- if(p>.842)photo('mark',X+dx,Y+dy-(small?.015*H:0),S*(1.85-.42*smooth(.85,.99,p)),smooth(.85,.95,p));
+ if(p>.842){
+  const f=smooth(.842,1,p),w=S*((small?1.65:1.78)+.32*(1-f));
+  photo('signal',X-.22*w+dx,Y+dy+(small?.016:.05)*w,w,smooth(.85,.954,p));
+ }
 }
-const cuts=[.112,.22,.424,.54,.73,.886];
+const cuts=[.245,.57,.858];
 function draw(p){
  let i=0;while(i<cuts.length&&p>=cuts[i])i++;
- const f=reduced.matches?stops[i]:p;
- if(chapter!==i){
-  chapter=i;$('#num').textContent='0'+(i+1);
-  if(playing&&audio&&audio.state==='running'){
-   const osc=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime;
-   osc.frequency.value=[220,329,440,494,554,659,880][i];g.gain.setValueAtTime(.032,at);g.gain.exponentialRampToValueAtTime(.0001,at+.44);osc.connect(g).connect(audio.destination);osc.start();osc.stop(at+.45);
-  }
-  symbols.inert=i!==4;
-  $('#advance').hidden=i!==0&&i!==6;
-  $('#hint').textContent=i===6?'Replay':touch.matches?'Swipe to explore':'Scroll to explore';
- }
- const state=f<.291?0:f<.35?1:2;
- if(chip!==state){
-  chip=state;
-  $('#chipTitle').textContent=['Across the board','Inside the processor','Finding evidence'][chip];
-  $('#chipText').textContent=['Follow the signal from an inbox to the chip that processes the question.','A model represents the question as a list of numbers called an embedding.','Semantic search finds both emails. The dates tell us which one matters.'][chip];
- }
- paint(f);
+ if(chapter!==i){chapter=i;symbols.inert=i!==1}
+ const t=reduced.matches?stops[i]:p;
+ const camera=t<.42?t*.635/.42:t<.72?.635+(t-.42)*.177/.30:.812+(t-.72)*.188/.28;
+ paint(camera);
  panels.forEach((panel,j)=>{
-  const a=i!==j?0:reduced.matches?1:Math.min(j?smooth(cuts[j-1],cuts[j-1]+.024,p):1,j===6?1:1-smooth(cuts[j]-.024,cuts[j],p));
+  const a=i!==j?0:reduced.matches?1:Math.min(j?smooth(cuts[j-1],cuts[j-1]+.024,p):1,j===3?1:1-smooth(cuts[j]-.024,cuts[j],p));
   if(panel.inert!==(a<.4))panel.inert=a<.4;
   if(a===0&&panel.style.opacity==='0')return;
   panel.style.opacity=a;
   panel.style.transform='translate3d(0,calc(-50% + '+((1-a)*(p<stops[j]?18:-18))+'px),0)';
  });
- slider.value=Math.round(p*1000);slider.style.setProperty('--done',p*100+'%');
- slider.setAttribute('aria-valuetext',Math.round(p*100)+' percent');
 }
 function update(now){
  raf=0;
@@ -285,7 +228,7 @@ function update(now){
  if(flight){
   flight.time+=delta;
   const u=clamp(flight.time/flight.duration);
-  progress=mix(flight.start,flight.to,flight.automatic?u:smooth(0,1,u));
+  progress=mix(flight.start,flight.to,smooth(0,1,u));
   scrollTo(0,progress*scrollMax);if(u===1)pause();
  }else progress=clamp(scrollY/scrollMax);
  x+=(tx-x)*.18;y+=(ty-y)*.18;
